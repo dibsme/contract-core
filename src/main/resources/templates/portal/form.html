@@ -2,46 +2,307 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>새 근로계약서 작성</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 16px; background: #f8fafc; color: #0f172a; }
+        .wrap { max-width: 640px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; }
+        h1 { font-size: 20px; margin: 0 0 6px; }
+        .sub { font-size: 14px; color: #475569; margin: 0 0 16px; }
+        .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 18px; }
+        .step-btn { padding: 8px 6px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; }
+        .step-btn.active { border-color: #1e3a8a; background: #1e3a8a; color: #fff; }
+        .step-btn.done { border-color: #1e3a8a; background: #eff6ff; color: #1e3a8a; }
+        .step-panel { display: none; }
+        .step-panel.active { display: block; }
+        .field { margin-bottom: 14px; }
+        label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+        input, select { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; background: #fff; }
+        .row2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 540px) { .row2 { grid-template-columns: 1fr 1fr; } }
+        .summary { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; font-size: 14px; }
+        .summary dl { margin: 0; display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; }
+        .summary dt { color: #64748b; }
+        .summary dd { margin: 0; font-weight: 600; }
+        .error-box { display: none; margin: 12px 0; padding: 10px 12px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 14px; }
+        .actions { display: flex; gap: 10px; margin-top: 18px; }
+        .btn { flex: 1; padding: 12px 16px; border-radius: 8px; border: 1px solid #1e3a8a; background: #fff; color: #1e3a8a; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .btn.primary { background: #1e3a8a; color: #fff; }
+        .btn[hidden] { display: none; }
+        .back-link { display: inline-block; margin-top: 16px; font-size: 14px; color: #1e3a8a; }
+    </style>
 </head>
 <body>
-<h1>근로계약서 작성 (고용주 원스톱)</h1>
-<p>근로자 주소는 근로자가 서명 화면에서 직접 입력합니다.</p>
-<form method="post" th:action="@{/portal/contracts}">
-    <div>
-        <label for="contractType">계약 유형</label>
-        <select id="contractType" name="contractType">
-            <option value="99">일반(99)</option>
-            <option value="05">단시간(05)</option>
-            <option value="06">외국인(06)</option>
-            <option value="03">연소(03)</option>
-        </select>
+<main class="wrap">
+    <h1>근로계약서 작성 (고용주 원스톱)</h1>
+    <p class="sub">단계별로 입력 후 초안을 저장하면 바로 고용주 서명을 진행합니다. 근로자 주소는 근로자가 서명 화면에서 직접 입력합니다.</p>
+
+    <div class="stepper" role="tablist" aria-label="작성 단계">
+        <button type="button" class="step-btn active" data-step-btn="1" onclick="jumpStep(1)">1. 유형·당사자</button>
+        <button type="button" class="step-btn" data-step-btn="2" onclick="jumpStep(2)">2. 근로조건</button>
+        <button type="button" class="step-btn" data-step-btn="3" onclick="jumpStep(3)">3. 임금·지급</button>
+        <button type="button" class="step-btn" data-step-btn="4" onclick="jumpStep(4)">4. 확인·저장</button>
     </div>
-    <div>
-        <label for="title">계약서 제목</label>
-        <input id="title" name="title" type="text" required />
-    </div>
-    <div>
-        <label for="employerName">고용주 성명</label>
-        <input id="employerName" name="employerName" type="text" required />
-    </div>
-    <div>
-        <label for="employerPhone">고용주 연락처</label>
-        <input id="employerPhone" name="employerPhone" type="text" required />
-    </div>
-    <div>
-        <label for="workerName">근로자 성명</label>
-        <input id="workerName" name="workerName" type="text" required />
-    </div>
-    <div>
-        <label for="workerPhone">근로자 연락처</label>
-        <input id="workerPhone" name="workerPhone" type="text" required />
-    </div>
-    <div>
-        <label for="contractDataJson">근로조건 JSON</label>
-        <textarea id="contractDataJson" name="contractDataJson" rows="4">{}</textarea>
-    </div>
-    <button type="submit">초안 저장</button>
-</form>
+
+    <div id="step-error" class="error-box" role="alert"></div>
+
+    <form id="contract-step-form" method="post" th:action="@{/portal/contracts}" onsubmit="preparePayload()">
+        <input id="contractDataJson" name="contractDataJson" type="hidden" value="{}" />
+
+        <section class="step-panel active" data-step="1">
+            <div class="row2">
+                <div class="field">
+                    <label for="contractType">계약 유형 *</label>
+                    <select id="contractType" name="contractType" required>
+                        <option value="99">일반(99)</option>
+                        <option value="05">단시간(05)</option>
+                        <option value="06">외국인(06)</option>
+                        <option value="03">연소(03)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="title">계약서 제목 *</label>
+                    <input id="title" name="title" type="text" placeholder="예: 카페 홀서빙 근로계약" required />
+                </div>
+            </div>
+            <div class="row2">
+                <div class="field">
+                    <label for="employerName">고용주 성명 *</label>
+                    <input id="employerName" name="employerName" type="text" required />
+                </div>
+                <div class="field">
+                    <label for="employerPhone">고용주 연락처 *</label>
+                    <input id="employerPhone" name="employerPhone" type="tel" placeholder="01011112222" required />
+                </div>
+            </div>
+            <div class="row2">
+                <div class="field">
+                    <label for="workerName">근로자 성명 *</label>
+                    <input id="workerName" name="workerName" type="text" required />
+                </div>
+                <div class="field">
+                    <label for="workerPhone">근로자 연락처 *</label>
+                    <input id="workerPhone" name="workerPhone" type="tel" placeholder="01033334444" required />
+                </div>
+            </div>
+        </section>
+
+        <section class="step-panel" data-step="2">
+            <div class="row2">
+                <div class="field">
+                    <label for="startDate">근로 시작일 *</label>
+                    <input id="startDate" type="date" data-step-required="2" />
+                </div>
+                <div class="field">
+                    <label for="endDate">근로 종료일 (기간제 선택)</label>
+                    <input id="endDate" type="date" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="workplace">근무 장소 *</label>
+                <input id="workplace" type="text" placeholder="사업장 주소 또는 근무지" data-step-required="2" />
+            </div>
+            <div class="field">
+                <label for="workDescription">업무 내용 *</label>
+                <input id="workDescription" type="text" placeholder="예: 매장 관리 및 고객 응대" data-step-required="2" />
+            </div>
+            <div class="row2">
+                <div class="field">
+                    <label for="workStart">근무 시작시간 *</label>
+                    <input id="workStart" type="time" data-step-required="2" />
+                </div>
+                <div class="field">
+                    <label for="workEnd">근무 종료시간 *</label>
+                    <input id="workEnd" type="time" data-step-required="2" />
+                </div>
+            </div>
+            <div class="row2">
+                <div class="field">
+                    <label for="daysPerWeek">주 근무일수</label>
+                    <input id="daysPerWeek" type="number" min="1" max="7" placeholder="5" />
+                </div>
+                <div class="field">
+                    <label for="restDay">주휴일 *</label>
+                    <select id="restDay" data-step-required="2">
+                        <option value="">선택해주세요</option>
+                        <option value="월요일">월요일</option>
+                        <option value="화요일">화요일</option>
+                        <option value="수요일">수요일</option>
+                        <option value="목요일">목요일</option>
+                        <option value="금요일">금요일</option>
+                        <option value="토요일">토요일</option>
+                        <option value="일요일">일요일</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section class="step-panel" data-step="3">
+            <div class="row2">
+                <div class="field">
+                    <label for="wageType">임금 구분 *</label>
+                    <select id="wageType" data-step-required="3">
+                        <option value="">선택해주세요</option>
+                        <option value="시급">시급</option>
+                        <option value="일급">일급</option>
+                        <option value="월급">월급</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="wageAmount">임금 (원) *</label>
+                    <input id="wageAmount" type="number" min="0" placeholder="10500" data-step-required="3" />
+                </div>
+            </div>
+            <div class="row2">
+                <div class="field">
+                    <label for="payFrequency">지급 주기 *</label>
+                    <select id="payFrequency" data-step-required="3">
+                        <option value="매월">매월</option>
+                        <option value="매주">매주</option>
+                        <option value="매일">매일</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="payDay">임금 지급일</label>
+                    <input id="payDay" type="text" placeholder="예: 10 (매월 10일)" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="payMethod">지급 방법 *</label>
+                <select id="payMethod" data-step-required="3">
+                    <option value="계좌이체">계좌이체</option>
+                    <option value="직접 지급">직접 지급</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="step-panel" data-step="4">
+            <div class="summary">
+                <dl>
+                    <dt>계약 유형</dt><dd id="sum-type">-</dd>
+                    <dt>계약 제목</dt><dd id="sum-title">-</dd>
+                    <dt>고용주</dt><dd id="sum-employer">-</dd>
+                    <dt>근로자</dt><dd id="sum-worker">-</dd>
+                    <dt>근로 기간</dt><dd id="sum-period">-</dd>
+                    <dt>근무 장소</dt><dd id="sum-workplace">-</dd>
+                    <dt>근무 시간</dt><dd id="sum-hours">-</dd>
+                    <dt>임금 기준</dt><dd id="sum-wage">-</dd>
+                </dl>
+            </div>
+        </section>
+
+        <div class="actions">
+            <button id="prev-btn" type="button" class="btn" hidden onclick="moveStep(-1)">이전</button>
+            <button id="next-btn" type="button" class="btn primary" onclick="nextStep()">다음</button>
+            <button id="submit-btn" type="submit" class="btn primary" hidden>초안 저장</button>
+        </div>
+    </form>
+
+    <a class="back-link" th:href="@{/portal/contracts}">목록으로</a>
+</main>
+
+<script>
+    let currentStep = 1;
+    let maxStep = 1;
+
+    function showError(msg) {
+        const box = document.getElementById('step-error');
+        if (!msg) {
+            box.style.display = 'none';
+            box.textContent = '';
+            return;
+        }
+        box.textContent = msg;
+        box.style.display = 'block';
+    }
+
+    function validateStep(step) {
+        const panel = document.querySelector('.step-panel[data-step="' + step + '"]');
+        const fields = panel.querySelectorAll('input, select');
+        for (const el of fields) {
+            const requiredForStep = el.hasAttribute('required') || el.getAttribute('data-step-required') === String(step);
+            if (requiredForStep && !String(el.value || '').trim()) {
+                const label = panel.querySelector('label[for="' + el.id + '"]');
+                showError((label ? label.textContent.replace('*', '').trim() : '필수 항목') + '을(를) 입력해주세요.');
+                el.focus();
+                return false;
+            }
+        }
+        if (step === 2) {
+            const s = document.getElementById('startDate').value;
+            const e = document.getElementById('endDate').value;
+            if (s && e && e < s) {
+                showError('근로 종료일은 시작일 이후여야 합니다.');
+                return false;
+            }
+        }
+        showError('');
+        return true;
+    }
+
+    function renderStep() {
+        document.querySelectorAll('.step-panel').forEach(p => {
+            p.classList.toggle('active', Number(p.getAttribute('data-step')) === currentStep);
+        });
+        document.querySelectorAll('.step-btn').forEach(b => {
+            const s = Number(b.getAttribute('data-step-btn'));
+            b.classList.toggle('active', s === currentStep);
+            b.classList.toggle('done', s < currentStep || (s <= maxStep && s !== currentStep));
+        });
+        document.getElementById('prev-btn').hidden = currentStep === 1;
+        document.getElementById('next-btn').hidden = currentStep === 4;
+        document.getElementById('submit-btn').hidden = currentStep !== 4;
+        if (currentStep === 4) {
+            updateSummary();
+        }
+    }
+
+    function updateSummary() {
+        const val = id => (document.getElementById(id)?.value || '').trim();
+        const typeSelect = document.getElementById('contractType');
+        document.getElementById('sum-type').textContent = typeSelect.options[typeSelect.selectedIndex]?.text || val('contractType');
+        document.getElementById('sum-title').textContent = val('title') || '-';
+        document.getElementById('sum-employer').textContent = (val('employerName') || '-') + ' (' + (val('employerPhone') || '-') + ')';
+        document.getElementById('sum-worker').textContent = (val('workerName') || '-') + ' (' + (val('workerPhone') || '-') + ')';
+        document.getElementById('sum-period').textContent = val('startDate') ? (val('endDate') ? val('startDate') + ' ~ ' + val('endDate') : val('startDate') + ' ~') : '-';
+        document.getElementById('sum-workplace').textContent = val('workplace') || '-';
+        document.getElementById('sum-hours').textContent = val('workStart') && val('workEnd') ? val('workStart') + ' ~ ' + val('workEnd') : '-';
+        document.getElementById('sum-wage').textContent = val('wageType') && val('wageAmount') ? val('wageType') + ' ' + val('wageAmount') + '원 (' + val('payFrequency') + ')' : '-';
+    }
+
+    function nextStep() {
+        if (!validateStep(currentStep)) return;
+        currentStep = Math.min(4, currentStep + 1);
+        maxStep = Math.max(maxStep, currentStep);
+        renderStep();
+    }
+
+    function moveStep(delta) {
+        showError('');
+        currentStep = Math.max(1, Math.min(4, currentStep + delta));
+        renderStep();
+    }
+
+    function jumpStep(target) {
+        if (target <= maxStep) {
+            showError('');
+            currentStep = target;
+            renderStep();
+        } else if (target === currentStep + 1) {
+            nextStep();
+        }
+    }
+
+    function preparePayload() {
+        const keys = ['startDate', 'endDate', 'workplace', 'workDescription', 'workStart', 'workEnd', 'daysPerWeek', 'restDay', 'wageType', 'wageAmount', 'payFrequency', 'payDay', 'payMethod'];
+        const payload = {};
+        keys.forEach(k => {
+            const v = (document.getElementById(k)?.value || '').trim();
+            if (v) payload[k] = v;
+        });
+        document.getElementById('contractDataJson').value = JSON.stringify(payload);
+    }
+</script>
 </body>
 </html>

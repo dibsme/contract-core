@@ -52,6 +52,11 @@ class PortalEmployerFlowTest {
     @Test
     void employerCreatesSignsDispatchesAndDuplicatesOnReject() throws Exception {
         MockHttpSession session = login("stand-portal-key");
+        mvc.perform(get("/portal/contracts/new").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-step=\"1\"")))
+                .andExpect(content().string(containsString("data-step=\"4\"")))
+                .andExpect(content().string(containsString("preparePayload()")));
         MvcResult created = mvc.perform(post("/portal/contracts").session(session)
                         .param("contractType", "99").param("title", "카페 근로계약")
                         .param("employerName", "김고용").param("employerPhone", "01011112222")
