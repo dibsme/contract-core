@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>기관 포털 로그인</title>
+</head>
+<body>
+<h1>전자근로계약 기관 포털</h1>
+<form method="post" th:action="@{/portal/login}">
+    <label for="apiKey">기관 API 키</label>
+    <input id="apiKey" name="apiKey" type="password" required />
+    <button type="submit">로그인</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: contract-core
+  datasource:
+    url: jdbc:h2:mem:contract;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+contract:
+  crypto:
+    key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  modusign:
+    mode: memory
+    template-id: test-template
+    webhook-token: test-modusign-token
+  storage:
+    dir: ${java.io.tmpdir}/contract-core-test-storage
+  outbox:
+    scheduler:
+      enabled: false

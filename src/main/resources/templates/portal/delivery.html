@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>완료된 근로계약서 수령</title>
+</head>
+<body>
+<h1 th:text="${contract.title}">근로계약서</h1>
+
+<section th:if="${!verified}">
+    <h2>수령 본인확인</h2>
+    <form method="post" th:action="@{/portal/delivery/{token}/otp(token=${token})}">
+        <button type="submit">인증번호 받기</button>
+    </form>
+    <form method="post" th:action="@{/portal/delivery/{token}/verify(token=${token})}">
+        <label for="otp">인증번호 6자리</label>
+        <input id="otp" name="otp" type="text" required />
+        <button type="submit">본인확인 완료</button>
+    </form>
+</section>
+
+<section th:if="${verified and delivery != null}">
+    <h2>최종 체결 완료본 수령</h2>
+    <p>교부 상태: <strong th:text="${delivery.status}">NOTIFIED</strong></p>
+    <p><a id="download-pdf-link" th:href="@{/portal/delivery/{token}/file(token=${token})}">최종 계약서 PDF 내려받기</a></p>
+    <form method="post" th:action="@{/portal/delivery/{token}/receipt(token=${token})}">
+        <button type="submit">수령 확인</button>
+    </form>
+</section>
+</body>
+</html>

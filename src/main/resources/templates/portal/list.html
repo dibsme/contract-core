@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>근로계약서 목록</title>
+</head>
+<body>
+<h1>내 사업장 근로계약 목록</h1>
+<p><a th:href="@{/portal/contracts/new}">새 근로계약서 작성</a></p>
+<table>
+    <thead>
+    <tr>
+        <th>제목</th>
+        <th>유형</th>
+        <th>상태</th>
+        <th>거절 사유</th>
+        <th>보기</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="c : ${contracts}">
+        <td th:text="${c.title}">제목</td>
+        <td th:text="${c.contractType}">99</td>
+        <td th:text="${c.status}">DRAFT</td>
+        <td th:text="${c.rejectReason ?: '-'}">-</td>
+        <td><a th:href="@{/portal/contracts/{id}(id=${c.contractId})}">상세</a></td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

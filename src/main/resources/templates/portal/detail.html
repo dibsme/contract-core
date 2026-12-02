@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>근로계약서 상세</title>
+</head>
+<body>
+<h1 th:text="${contract.title}">계약서 제목</h1>
+<p>상태: <strong th:text="${contract.status}">DRAFT</strong></p>
+<p>유형: <span th:text="${contract.contractType}">99</span></p>
+<p th:if="${contract.rejectReason != null}">거절 사유: <strong th:text="${contract.rejectReason}">사유</strong></p>
+
+<section th:if="${contract.status.name() == 'DRAFT' and !employerSigned}">
+    <h2>1. 고용주 즉시 선서명</h2>
+    <form id="employer-sign-form" method="post" th:action="@{/portal/contracts/{id}/employer-sign(id=${contract.contractId})}">
+        <canvas id="signature-pad" width="360" height="120" style="border:1px solid #333;"></canvas>
+        <input id="signatureData" name="signatureData" type="hidden" required />
+        <div>
+            <button type="button" onclick="clearPad()">지우기</button>
+            <button type="submit" onclick="prepareSignature()">고용주 서명 완료</button>
+        </div>
+    </form>
+</section>
+
+<section th:if="${contract.status.name() == 'DRAFT' and contract.contractType == '03'}">
+    <h2>연소근로자 증빙 첨부</h2>
+    <form method="post" enctype="multipart/form-data" th:action="@{/portal/contracts/{id}/attachments(id=${contract.contractId})}">
+        <input name="file" type="file" required />
+        <button type="submit">첨부 업로드</button>
+    </form>
+    <ul>
+        <li th:each="a : ${attachments}" th:text="${a.fileName}">파일</li>
+    </ul>
+</section>
+
+<section th:if="${contract.status.name() == 'DRAFT' and employerSigned}">
+    <h2>2. 근로자 서명 요청 발송</h2>
+    <form method="post" th:action="@{/portal/contracts/{id}/dispatch(id=${contract.contractId})}">
+        <button type="submit">서명 요청 발송</button>
+    </form>
+</section>
+
+<section th:if="${signingUrl != null}">
+    <h2>근로자 서명 링크</h2>
+    <div th:if="${!iframeAllowed}">
+        <a id="worker-signing-link" th:href="${signingUrl}" target="_blank" rel="noopener">새 창에서 근로자 서명 열기</a>
+    </div>
+    <div th:if="${iframeAllowed}">
+        <iframe id="worker-signing-frame" th:src="${signingUrl}" width="100%" height="640"></iframe>
+    </div>
+</section>
+
+<section th:if="${contract.status.name() == 'REJECTED'}">
+    <h2>거절 계약 복제 재작성</h2>
+    <form method="post" th:action="@{/portal/contracts/{id}/duplicate(id=${contract.contractId})}">
+        <button type="submit">복제하여 재작성</button>
+    </form>
+</section>
+
+<section th:if="${delivery != null}">
+    <h2>교부 현황</h2>
+    <p>교부 상태: <span th:text="${delivery.status}">PENDING</span></p>
+</section>
+
+<p><a th:href="@{/portal/contracts}">목록으로</a></p>
+
+<script>
+    const canvas = document.getElementById('signature-pad');
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        let drawing = false;
+        canvas.addEventListener('pointerdown', e => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
+        canvas.addEventListener('pointermove', e => { if (drawing) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } });
+        window.addEventListener('pointerup', () => { drawing = false; });
+        window.clearPad = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+        window.prepareSignature = () => {
+            document.getElementById('signatureData').value = canvas.toDataURL('image/png');
+        };
+    }
+</script>
+</body>
+</html>

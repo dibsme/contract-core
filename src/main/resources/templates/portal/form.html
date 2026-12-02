@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>새 근로계약서 작성</title>
+</head>
+<body>
+<h1>근로계약서 작성 (고용주 원스톱)</h1>
+<p>근로자 주소는 근로자가 서명 화면에서 직접 입력합니다.</p>
+<form method="post" th:action="@{/portal/contracts}">
+    <div>
+        <label for="contractType">계약 유형</label>
+        <select id="contractType" name="contractType">
+            <option value="99">일반(99)</option>
+            <option value="05">단시간(05)</option>
+            <option value="06">외국인(06)</option>
+            <option value="03">연소(03)</option>
+        </select>
+    </div>
+    <div>
+        <label for="title">계약서 제목</label>
+        <input id="title" name="title" type="text" required />
+    </div>
+    <div>
+        <label for="employerName">고용주 성명</label>
+        <input id="employerName" name="employerName" type="text" required />
+    </div>
+    <div>
+        <label for="employerPhone">고용주 연락처</label>
+        <input id="employerPhone" name="employerPhone" type="text" required />
+    </div>
+    <div>
+        <label for="workerName">근로자 성명</label>
+        <input id="workerName" name="workerName" type="text" required />
+    </div>
+    <div>
+        <label for="workerPhone">근로자 연락처</label>
+        <input id="workerPhone" name="workerPhone" type="text" required />
+    </div>
+    <div>
+        <label for="contractDataJson">근로조건 JSON</label>
+        <textarea id="contractDataJson" name="contractDataJson" rows="4">{}</textarea>
+    </div>
+    <button type="submit">초안 저장</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>근로자 서명 안내</title>
+</head>
+<body>
+<h1 th:text="${contract.title}">근로계약서</h1>
+<p>계약 상태: <strong th:text="${contract.status}">WAITING_WORKER</strong></p>
+
+<section th:if="${!verified}">
+    <h2>휴대전화 본인확인</h2>
+    <form method="post" th:action="@{/portal/invite/{token}/otp(token=${token})}">
+        <button type="submit">인증번호 받기</button>
+    </form>
+    <form method="post" th:action="@{/portal/invite/{token}/verify(token=${token})}">
+        <label for="otp">인증번호 6자리</label>
+        <input id="otp" name="otp" type="text" required />
+        <button type="submit">본인확인 완료</button>
+    </form>
+</section>
+
+<section th:if="${verified and signingUrl != null}">
+    <h2>근로계약서 검토 및 주소 입력·서명</h2>
+    <p>서명 화면에서 본인 주소를 직접 입력한 뒤 서명하면 즉시 계약이 체결됩니다.</p>
+    <div th:if="${!iframeAllowed}">
+        <a id="signing-link" th:href="${signingUrl}" target="_blank" rel="noopener">새 창에서 서명하기</a>
+    </div>
+    <div th:if="${iframeAllowed}">
+        <iframe id="signing-frame" th:src="${signingUrl}" width="100%" height="680"></iframe>
+    </div>
+</section>
+</body>
+</html>
